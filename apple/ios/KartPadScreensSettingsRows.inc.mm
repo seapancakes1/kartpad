@@ -14,6 +14,22 @@
   // Picture.
   NSMutableArray *picture = [NSMutableArray array];
   {
+    KPSettingRow *row = KPRow(@"Speed", nil, KPRowChoice);
+    row.choices = @[@"Smoothest", @"Balanced", @"Best Quality"];
+    row.value = ^NSString * { return @"Custom"; };
+    row.index = ^NSInteger {
+      const BOOL thirtyFps = [KPHost() screensThirtyFpsRaces];
+      const BOOL simplerKarts = [KPHost() screensSimplerComputerKarts];
+      if (thirtyFps) return simplerKarts ? 0 : -1;
+      return simplerKarts ? 1 : 2;
+    };
+    row.setIndex = ^(NSInteger index) {
+      [KPHost() screensSetThirtyFpsRaces:index == 0];
+      [KPHost() screensSetSimplerComputerKarts:index != 2];
+    };
+    [picture addObject:row];
+  }
+  {
     KPSettingRow *row = KPRow(@"Picture quality", nil, KPRowChoice);
     row.choices = @[@"1× (Native)", @"2×", @"3×", @"4×"];
     row.index = ^NSInteger { return std::clamp<NSInteger>(SunPadSettings.sharedSettings.renderScale - 1, 0, 3); };

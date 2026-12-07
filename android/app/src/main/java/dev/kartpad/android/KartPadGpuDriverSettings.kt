@@ -47,6 +47,7 @@ internal object KartPadGpuDriverSettings {
      */
     private data class Source(val title: String, val description: String, val repository: String)
     private val sources = listOf(
+        Source("Mr. Purple's Turnip", "Turnip T builds; T30 draws every character on a Galaxy S24 Ultra", "MrPurple666/purple-turnip"),
         Source("Turnip and Qualcomm (K11MCH1)", "Turnip builds plus newer Qualcomm drivers", "K11MCH1/AdrenoToolsDrivers"),
         Source("Mainline and Stable Turnip (whitebelyash)", "Recent Mesa Turnip, including older Adreno 6xx", "whitebelyash/freedreno_turnip-CI"),
         Source("Turnip CI (Weab-chan)", "Automatic Mesa Turnip builds", "Weab-chan/freedreno_turnip-CI"),
@@ -105,9 +106,11 @@ internal object KartPadGpuDriverSettings {
         return listOf(reason, detail).filter { it.isNotBlank() }.joinToString(": ").ifBlank { "unknown" }
     }
 
-    /** The GPU Driver row in Graphics & Performance. */
+    /** The GPU Driver row in Speed & Graphics. */
     fun menuDetail(context: Context): String {
-        val name = selected(context)?.name ?: return "Phone's driver"
+        // Missing characters on Qualcomm's 512.762 drivers have only been fixed by a custom driver (#104).
+        val name = selected(context)?.name
+            ?: return "Phone's driver. Add Turnip here if characters are missing."
         return if (loadProblem(context) != null) "Phone's driver ($name didn't load)" else name
     }
 
@@ -189,7 +192,7 @@ internal object KartPadGpuDriverSettings {
             .setMessage("You chose ${driver.name} as your GPU driver. Before KartPad 0.8.9, a bug meant chosen " +
                 "drivers never loaded and the game always used the phone's driver. Now ${driver.name} really runs.\n\n" +
                 "If characters, tracks or the whole picture look wrong, or the game stops with a renderer error, " +
-                "use the phone's driver. You can change this anytime in ⋯ → Graphics & Performance → GPU Driver.")
+                "use the phone's driver. You can change this anytime in ⋯ → Speed & Graphics → GPU Driver.")
             .setPositiveButton("Use Phone's Driver") { _, _ ->
                 if (!select(activity, null)) {
                     Toast.makeText(activity, "The driver choice could not be saved.", Toast.LENGTH_LONG).show()

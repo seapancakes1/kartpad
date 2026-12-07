@@ -8,6 +8,10 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+// Posted on the main thread after a reconcile changes which controller holds a
+// player slot.
+extern NSNotificationName const KartPadPhysicalControllersDidChangeNotification;
+
 struct KartPadPhysicalControllerSample {
   SunPadPhysicalControllerButton faceButtons =
       static_cast<SunPadPhysicalControllerButton>(0);
@@ -45,6 +49,9 @@ SunPadInputState KartPadAdaptPhysicalControllerSample(
 // Puts a controller on a player (0-3); whoever was there takes its old player, or stops playing.
 // -1 takes it out until it's given a player again or reconnects. Main thread.
 - (void)moveController:(GCController *)controller toPlayer:(NSInteger)player;
+// Whether player 1, whom the touch controls share, has a controller. A pad in
+// a later slot does not count. Main thread.
+- (BOOL)touchPlayerHasController;
 
 @end
 

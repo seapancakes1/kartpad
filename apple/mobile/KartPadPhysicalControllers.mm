@@ -127,6 +127,9 @@ void ClearControllerHandlers(GCController *controller) {
 
 }  // namespace
 
+NSNotificationName const KartPadPhysicalControllersDidChangeNotification =
+    @"KartPadPhysicalControllersDidChangeNotification";
+
 NSString *const KartPadNintendoLayoutKey = @"KartPadNintendoLayout";
 
 BOOL KartPadNintendoLayoutEnabled(void) {
@@ -359,6 +362,12 @@ SunPadInputState KartPadAdaptPhysicalControllerSample(
                 controller.vendorName != nil ? controller.vendorName : @"unknown");
     }
   }
+
+  if (!result.removed.empty() || !result.assigned.empty()) {
+    [NSNotificationCenter.defaultCenter
+        postNotificationName:KartPadPhysicalControllersDidChangeNotification
+                      object:self];
+  }
 }
 
 - (BOOL)consumePlayer:(NSUInteger)player state:(SunPadInputState *)state {
@@ -425,6 +434,10 @@ SunPadInputState KartPadAdaptPhysicalControllerSample(
     if (state.connected != 0) ++count;
   }
   return count;
+}
+
+- (BOOL)touchPlayerHasController {
+  return _slots.InstanceAt(0) != 0;
 }
 
 @end

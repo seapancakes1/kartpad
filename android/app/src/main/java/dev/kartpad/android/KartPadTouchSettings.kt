@@ -26,6 +26,7 @@ internal object KartPadTouchSettings {
     private const val SHOW_FPS = "show_fps"
     private const val THIRTY_FPS_RACES = "thirty_fps_races"
     private const val SIMPLER_COMPUTER_KARTS = "simpler_computer_karts"
+    private const val FRAME_INTERPOLATION_FPS = "frame_interpolation_fps"
     private const val FPS_SIZE = "fps_size"
     private const val ASPECT_MODE = "aspect_mode"
     private const val RESOLUTION_SCALE = "resolution_scale"
@@ -132,6 +133,32 @@ internal object KartPadTouchSettings {
     fun setSimplerComputerKarts(context: Context, value: Boolean) {
         preferences(context).edit().putBoolean(SIMPLER_COMPUTER_KARTS, value).apply()
     }
+
+    /** The Speed preset the two speed switches match, or null for Custom. */
+    fun speedPreset(context: Context): KartPadSpeedPreset? =
+        KartPadSpeedPreset.matching(thirtyFpsRaces(context), simplerComputerKarts(context))
+
+    fun setSpeedPreset(context: Context, preset: KartPadSpeedPreset) {
+        setThirtyFpsRaces(context, preset.thirtyFpsRaces)
+        setSimplerComputerKarts(context, preset.simplerComputerKarts)
+        // In-between frames assume 60 FPS races, so 30 FPS Races turns 120 FPS Races off.
+        if (preset.thirtyFpsRaces) setFrameInterpolationFps(context, 0)
+    }
+
+    /** Races drawn at 120 FPS by interpolating between the game's 60 FPS frames. 0 is off. */
+    fun frameInterpolationFps(context: Context): Int = preferences(context)
+        .getInt(FRAME_INTERPOLATION_FPS, 0).takeIf { it == 120 } ?: 0
+
+    fun setFrameInterpolationFps(context: Context, value: Int) {
+        preferences(context).edit().putInt(FRAME_INTERPOLATION_FPS, if (value == 120) 120 else 0).apply()
+    }
+
+    /**
+     * What the running game uses. The in-between frames only run on the Beta engine: on Classic
+     * they made races stutter (47–57 FPS on a Pixel 9 Pro XL), so the saved choice waits for Beta.
+     */
+    fun activeFrameInterpolationFps(context: Context): Int =
+        if (KartPadNativeRuntime.runningBeta()) frameInterpolationFps(context) else 0
 
     fun fpsSize(context: Context): Int = preferences(context)
         .getInt(FPS_SIZE, 0).coerceIn(0, 2)

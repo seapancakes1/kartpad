@@ -1,5 +1,102 @@
 # Current goal loop: after 0.8.1
 
+**Android speed:** the [DriftDroid parity loop](DRIFTDROID-PARITY-LOOP.md) (from 23 November) decides what
+performance work comes next.
+
+**Now:** 0.8.13 (build 279) is published as Latest (28 November). The [after-0.8.13 loop](POST-0.8.13-LOOP.md)
+tracks what it fixed, which reporters we're waiting on and what's left. The release itself is in the
+[0.8.13 release loop](RELEASE-0.8.13-LOOP.md).
+
+**Next week:** make the Mac menus match Android, iPhone and iPad ([to-do](TODO.md#next-week-mac-menus-match-android-iphone-and-ipad)). 0.8.13 left the Mac unchanged.
+
+## PRs from 22–23 November 2026 (all merged for 0.8.13 on 28 November)
+
+From the 22 November issue review and the slow-phone plan in [to-do](TODO.md#next-build-help-slow-android-phones-without-new-hardware).
+All CI is green unless noted. Emulator results are in each PR. **No phone has run any of them.**
+
+| PR | What | State |
+| --- | --- | --- |
+| [#594](https://github.com/chrissotraidis/kartpad/pull/594) | Mr. Purple's Turnip in Download a Driver; advice names T30 for Adreno 7xx (#104) | Ready |
+| [#597](https://github.com/chrissotraidis/kartpad/pull/597) | Turnip advice shown once at game start on the 512.762 driver | Ready |
+| [#599](https://github.com/chrissotraidis/kartpad/pull/599) | Offer 30 FPS Races and Simpler Computer Karts once after a slow race; needs [wiicompiled#39](https://github.com/chrissotraidis/wiicompiled/pull/39) | Ready, checked on emulator end to end |
+| [#596](https://github.com/chrissotraidis/kartpad/pull/596) | 120 FPS Races only with the Beta engine | Ready, checked on emulator |
+| [#579](https://github.com/chrissotraidis/kartpad/pull/579) | #554 diagnostics: touch idle time and CPU clocks | Ready |
+| [#595](https://github.com/chrissotraidis/kartpad/pull/595) | Native menu-movie decoding (#584), about −43% on the video thread; needs [wiicompiled#34–#38](https://github.com/chrissotraidis/wiicompiled/pull/34) | Draft; Classic and Beta checked on emulator |
+| [#598](https://github.com/chrissotraidis/kartpad/pull/598) | Perf tools sync the emulator before stopping it | Ready |
+
+**Merge order.** #579 and #596 edit the same line of `KartPadRuntimeHealth.kt`; the second needs a
+rebase that keeps both. #595 and #599 both move the Android runtime pin; merge the runtime PRs,
+then the second KartPad PR needs a runtime merge commit with both (the files don't overlap). #595's
+other four runtime PRs go in together, because the translator and every runtime must agree.
+
+**Issue replies** for #584, #576, the Snapdragon threads, #575, #539 and #593 are drafted in
+[reply drafts](artifacts/2026-11-23/reply-drafts.md), not posted. #475 has waited on its reporter
+since 31 October.
+
+**Findings without a change.** #584's track-confirm stall is pipeline creation: phones under 6 GB
+prewarm only 128 pipelines at launch (`MaxPrewarmPipelineBuilds`, kept low for memory). Raising it
+needs a Mali phone to measure memory. #127 (Mac two-player) needs a PadMint Mac build and two controllers.
+
+**Emulator note.** `KartPad_088_Acceptance_20261107` holds released 0.8.12 with its 23 November data
+(restored 28 November after the 0.8.13 tests). Its 19 November save was lost when the emulator was killed without `sync`
+(see #598). Its old empty NAND is in `/data/local/tmp/kp-broken-nand-1123`.
+
+## Outstanding work (18–20 November 2026)
+
+> **Superseded by the [after-0.8.13 loop](POST-0.8.13-LOOP.md) (28 November).** 0.8.12 and 0.8.13 shipped
+> items 1, 2, 4 (mobile menus; the Mac part is next week) and 8 below. Items 3, 5, 6 and 7 are history kept
+> for reference; anything still open from them is in the new loop or in [to-do](TODO.md).
+
+Ask "what are we left working on?" and this was the list. **Next build:** the slow-phone plan in
+[to-do](TODO.md#next-build-help-slow-android-phones-without-new-hardware).
+
+1. **0.8.12 (build 278) is released and Latest (20 November).** Still unconfirmed on a Snapdragon
+   512.762 phone and an iPad with a controller; watch for reports. History of the cut:
+   Re-cut 19 November from merge `f99e9ca` (#589). It includes #580 (Mac fixes), #586 (iPhone/iPad
+   controller mapping), #587 (Recommended for This Phone) and #581 (120 FPS Races, experimental, off by
+   default). Audits, update checks (over 0.8.11 and over the unpublished build 277) and all three player
+   checks passed; results and **Not checked** are in the draft's notes. Files, logs and `publish.sh` (it
+   flips the draft to a prerelease) are in `private/release-0.8.12-recut/` of the `kartpad-weekend-0811`
+   worktree, with a `HANDOFF.md`. After publishing: player checks without the checkout, then the
+   README/STATUS docs PR. Needs a phone before Latest: a 512.762 Snapdragon (Turnip advice), a 120 Hz
+   phone (120 FPS on both engines; the Beta engine only adds frames on a display faster than 60 Hz).
+2. **#554 auto-accelerate slowdown.** Hypothesis: the phone drops CPU clocks when no finger is on the
+   screen. Diagnostics PR [#579](https://github.com/chrissotraidis/kartpad/pull/579) (CI green,
+   unmerged) logs touch idle time and CPU clocks. A reply to Sharik7 is drafted in
+   [reply drafts](artifacts/2026-11-18/reply-drafts.md), not posted.
+3. **Mods and 120 FPS experiments** (Discord request from Terry; reply drafted in
+   [reply drafts](artifacts/2026-11-18/reply-drafts.md), not posted). Results and the
+   exact next steps: [mods and 120 FPS experiments](artifacts/2026-11-18/mods-and-120fps-experiments.md).
+   Draft PR [#581](https://github.com/chrissotraidis/kartpad/pull/581) (120 FPS toggle). Item Fever
+   translated and compiled into a private Mac build but not yet run; resume steps in
+   `private/experiments-1118/HANDOFF.md` of the `kartpad-weekend-0811` worktree.
+   #584 (Galaxy A15 / Helio G99, menu stutter with shaders still compiling, "every launch"):
+   replied 19 November asking whether the shader cache sticks between launches; waiting on a log.
+4. **Menu consistency audit (18 November), not started:** one name for the controller setup screen
+   (mobile "Controller Player Setup"/"Controller Setup", Mac "Controller Settings"); iPhone/iPad
+   button mapping closes after every change (#575, fixed in
+   [#586](https://github.com/chrissotraidis/kartpad/pull/586), in the 0.8.12 draft); Mac has no Country, 30 FPS Races, Simpler
+   Computer Karts, FPS size or aspect options; Mac duplicates and renamed items (Data menu vs
+   Settings → Game & Data, "Private Wii Server" vs "Experimental Server Settings", "Save Diagnostics
+   Report" vs "Save Diagnostic Log"); Character Graphics Test buried under "Graphics Diagnostics";
+   iOS menu rebuilt by matching SunPad's English titles; SETTINGS.md still says 0.8.9 and omits the Mac.
+5. **Issue cleanup (needs Chris's OK, it notifies people):** reply to #510, #566, #575; close #539
+   (LiveContainer "Fix File Picker", added to KNOWN-ISSUES in #586) and likely #475; fold #301/#472/#492/#552
+   into #104 (Qualcomm 512.762 driver); decide or close #90, #91, #100, #203, #300, #449, #534, #295,
+   #127, #531; finish or close draft #375.
+6. **Repo cleanup:** ~498 remote branches already merged into `main`; 371 local branches; ~47
+   `kartpad*` worktrees. Local-only branch `codex/primary-snapshot-2026-11-18` holds the primary
+   checkout's old September uncommitted work. Worktree `kartpad-turnip-workarounds` needs
+   `git worktree remove --force` (submodules block a normal remove; contents are all on GitHub).
+7. **Mac config:** `~/Library/Application Support/KartPad/Config.toml` points `dvd_root` at
+   `kartpad/private/self-build/disc`, which no longer exists, so the Mac app asks for game data.
+8. **Driver advice like DriftDroid's.** Merged in #587 and in the 0.8.12 draft: Android **Graphics &
+   Performance → Recommended for This Phone** names the GPU and Qualcomm driver build, and recommends
+   Turnip on the 512.762 driver behind the missing-characters fault. The Turnip path still needs a
+   512.762 phone (S24, S24 Ultra, Moto G85).
+
+## Older loop notes (October)
+
 > **Superseded for current work.** The [11 November focus pass](MAINTENANCE-BOARD.md#11-november-focus-pass-after-0810)
 > has the current state of every open issue; rows below are an October snapshot
 > (for example, #390's flicker was fixed in 0.8.9).

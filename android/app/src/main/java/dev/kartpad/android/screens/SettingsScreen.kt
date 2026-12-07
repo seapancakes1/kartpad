@@ -424,7 +424,7 @@ class SettingsScreen(overlay: KPOverlay, initialCategory: Int = 0) : KPScreen(ov
                     if (canLeft) KP.p.accentBottom else KP.p.buttonStroke)
                 KPGlyphs.draw(c, KPUIGlyph.Chevron, RectF(box.right - 32, mid - 12, box.right - 8, mid + 12),
                     if (canRight) KP.p.accentBottom else KP.p.buttonStroke)
-                val value = row.choices.getOrNull(index) ?: "—"
+                val value = row.choices.getOrNull(index) ?: row.value?.invoke() ?: "—"
                 // 18 points, a little smaller for a long choice ("Fill Screen (Experimental)") so it isn't cut short.
                 var size = 18f
                 while (size > 14f && KP.textWidth(value, size, KPWeight.Semibold) > box.width() - 68) size -= 1f

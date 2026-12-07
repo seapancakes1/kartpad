@@ -59,10 +59,14 @@ the [archive](archive/known-issues-through-2026-09.md).
   AdrenoTools driver. Custom drivers really load from 0.8.9 (0.8.6 to 0.8.8
   quietly used the phone's driver whatever you chose), and from 0.8.10 a
   driver that freezes the game or breaks the picture is switched off at the
-  next start, so trying one is safe:
-  1. **⋯ → Graphics & Performance → GPU Driver → Add Driver…**, then
-     **Download a Driver…** for a recent Turnip release, or **Install from a
-     .zip File…** for a package you downloaded yourself.
+  next start, so trying one is safe. From 0.8.12, **⋯ → Speed &
+  Graphics → Recommended for This Phone** tells you whether your phone is
+  on the 512.762 driver, and its **Get a Driver…** button opens step 1:
+  1. **⋯ → Speed & Graphics → GPU Driver → Add Driver…**, then
+     **Download a Driver…**. From 0.8.13, **Mr. Purple's Turnip**
+     is in that list; on an Adreno 7xx phone such as the S24 Ultra, pick
+     T30. Or use **Install from a .zip File…** for a package you downloaded
+     yourself.
   2. Restart the game. The **GPU Driver** row says whether the driver loaded.
 
   Not every Turnip build works on every phone. On the S24 Ultra, Mainline
@@ -89,6 +93,13 @@ the [archive](archive/known-issues-through-2026-09.md).
 - **Snapdragon 8 Elite / Adreno 8xx:** fixed by **Automatic** in 0.7.10
   (confirmed on the OnePlus 15). If karts or item boxes go missing in Retro
   Rewind, choose **Experimental: fix broken characters** instead.
+  **Automatic** only applies this fix to Qualcomm's own driver. From the
+  release after 0.8.11 it stays off with a custom driver such as Turnip or
+  PurpleVK (a repackaged Qualcomm driver keeps it), which saves the cost of
+  repacking every draw; no Adreno 8xx phone has confirmed how a custom driver
+  draws without it. If meshes or textures stretch with one, choose
+  **Experimental: fix characters and track textures** in
+  **Graphics Diagnostics… → Character Graphics Test**.
 - **PowerVR GPUs** (for example Moto G54): the 3D scene breaks up. The cause is
   not found yet; 0.7.10's log ruled out the GPU's shader limit. [#304](https://github.com/chrissotraidis/kartpad/issues/304)
 - **Moto G75:** crashes while loading the game; we need a diagnostic log.
@@ -108,7 +119,9 @@ the [archive](archive/known-issues-through-2026-09.md).
   Simulator passes and device confirmation is still open. Two things to rule
   out first: a folder still stored in the cloud that has not finished
   downloading, and an app installed inside a sandboxing loader such as
-  LiveContainer, which is not a verified way to run KartPad. Workaround: put
+  LiveContainer, which is not a verified way to run KartPad. In LiveContainer,
+  long-press KartPad, open its **Settings** and turn on **Fix File Picker**; a
+  player confirmed that makes Open work (#539). Otherwise, put
   the folder (with `sys` and `files` directly inside) in **On My iPhone/iPad →
   KartPad**, then import it from there. The `ios-for-padmint.ipa` alone cannot
   play the game; importing DATA does not supply the translated game code.
@@ -121,7 +134,7 @@ the [archive](archive/known-issues-through-2026-09.md).
   the Wii safety screen fades out, then plays normally. Cause found: the game
   draws that screen while the Wii's "VI black" is still on, and KartPad showed
   a black frame between the game's own frames; which one reached the screen was
-  down to timing, so it wasn't about 60 Hz screens. Fixed for the next version
+  down to timing, so it wasn't about 60 Hz screens. Fixed in 0.8.9
   (black no longer covers the game's frames); confirmed on the iPhone 18 Pro
   Simulator, not yet on an affected iPhone. [#390](https://github.com/chrissotraidis/kartpad/issues/390)
 - **Mac, two players:** characters drawn outside their karts. [#127](https://github.com/chrissotraidis/kartpad/issues/127)
@@ -131,9 +144,21 @@ the [archive](archive/known-issues-through-2026-09.md).
 - **Short pauses** the first time a menu or course appears, while KartPad
   prepares its graphics. They get rarer the more you play.
 - **Slow on mid-range and older phones.** The game runs on one processor core,
-  so its speed follows that core's speed. Lowering the render resolution
-  usually helps little; resolutions above 1× still cost GPU time, so start at
-  **1×**. The speed work is tracked in [#339](https://github.com/chrissotraidis/kartpad/issues/339).
+  so its speed follows that core's speed. A race frame takes about 14.5 ms on
+  a Pixel 9 Pro XL, about 29 ms on a Dimensity 7300 and about 45 ms on a Helio
+  G85; 60 FPS needs 16.7 ms. Lowering the render resolution usually helps
+  little; resolutions above 1× still cost GPU time, so start at **1×**. Turn on
+  **30 FPS Races** and **Simpler Computer Karts**, and see
+  [what to expect on your phone](../README.md#what-to-expect-on-your-phone).
+  The speed work is tracked in [#339](https://github.com/chrissotraidis/kartpad/issues/339);
+  what's planned next is in [to-do](TODO.md#next-build-help-slow-android-phones-without-new-hardware).
+- **Android, 120 FPS Races (Experimental, 0.8.12) on the Classic engine:**
+  on a Pixel 9 Pro XL, Classic races dropped to 47–57 FPS with stutter with
+  the switch on, against 59 FPS with it off. On the WiiCompiled 0.9 (Beta)
+  engine the same phone held a steady 120 FPS. Use it with Beta, or leave it
+  off. The Beta engine only adds frames on a screen faster than 60 Hz. From
+  0.8.13 the switch is only shown with the Beta engine, and Classic
+  ignores a saved choice.
 - **Android, WiiCompiled 0.9 (Beta) engine: much slower than Classic on many
   phones, in menus and races (fixed in 0.8.7).** The beta locked its
   game, graphics-command and render threads onto a single CPU core. On a Pixel
@@ -154,17 +179,21 @@ the [archive](archive/known-issues-through-2026-09.md).
   working 88–95% of the time even while it holds 60 FPS (about 15.6 ms of
   each 16.7 ms frame), so anything extra, such as the phone warming up, drops
   it below 60 FPS and the race runs in slow motion. On a phone this close to the
-  limit, **⋯ → Graphics & Performance → 30 FPS Races** keeps races at normal
-  speed. [#510](https://github.com/chrissotraidis/kartpad/issues/510)
+  limit, **⋯ → Speed & Graphics → Speed → Smoothest** (30 FPS Races and Simpler
+  Computer Karts) keeps races at normal speed. The **WiiCompiled 0.9 (Beta)** graphics engine is also worth a try at
+  60 FPS: on the Android emulator its game thread does about a quarter less
+  work per frame than Classic's. That hasn't been measured on a phone, and the
+  beta still draws wrong on some (see Graphics above).
+  [#510](https://github.com/chrissotraidis/kartpad/issues/510)
 - **Android: menus drop to 15–30 FPS, often after something interrupts the
   game** (a notification, the volume panel, switching apps), and stay slow
   until the next race. Cause found for the menus that play video thumbnails
   (the main menu and the single-player menus): the game decodes those videos
   on a background thread, and KartPad let that thread finish a whole video
   frame before the game's own frame could start. Once one game frame started
-  late, the video fell behind and kept the following frames late too. A fix
-  exists in draft [#564](https://github.com/chrissotraidis/kartpad/pull/564);
-  it isn't in any release and has been measured on the Android emulator only. The slow Retro WFC lobby in
+  late, the video fell behind and kept the following frames late too. Fixed in
+  0.8.11 ([#564](https://github.com/chrissotraidis/kartpad/pull/564)), measured
+  on the Android emulator only. The slow Retro WFC lobby in
   [#554](https://github.com/chrissotraidis/kartpad/issues/554) plays no video
   and isn't explained yet. Races aren't affected.
 - **Honor Magic 8 Lite (Snapdragon 6 Gen 4):** much slower since the latest
@@ -197,10 +226,14 @@ the [archive](archive/known-issues-through-2026-09.md).
   Wii Remote Plus (`RVL-CNT-01-TR`) did not connect, and an original remote
   left Controller Settings when a Nunchuk or Classic Controller was attached
   ([#476](https://github.com/chrissotraidis/kartpad/issues/476)). Both are the
-  same Mac Wii Remote path. The unreleased runtime corrects the Classic
-  Controller D-pad mapping, which was reading a hat the controller never
-  reports, and keeps a saved player slot when an extension changes the
-  remote's device ID. Neither has been checked on a physical controller yet.
+  same Mac Wii Remote path. Up to 0.8.10, Mac builds left out KartPad's
+  Wii Remote fixes to SDL, so attaching an extension dropped the remote until
+  KartPad restarted and the Classic Controller D-pad never worked. A remote
+  could also come up Unassigned because it no longer matched the slot saved
+  for it on an earlier connection. 0.8.11 applies those fixes and
+  lets an unmatched controller drive Player 1 when Player 1's saved
+  controller isn't connected. Neither has been checked on a physical
+  controller yet.
 
 ## Online
 
@@ -223,8 +256,11 @@ the [archive](archive/known-issues-through-2026-09.md).
 
 ## Confirmations
 
-The crash after the last race of a cup ([#131](https://github.com/chrissotraidis/kartpad/issues/131)) did not happen in automated
-full cups on 0.7.10; it stays open for a player retest. Android updates itself
+The crash after the last race of a Retro Rewind cup ([#131](https://github.com/chrissotraidis/kartpad/issues/131),
+[#493](https://github.com/chrissotraidis/kartpad/issues/493)) happens only with Retro Rewind set to a language
+other than English: Retro Rewind's XML leaves out the language award archives its code asks for. 0.8.13 maps
+them; checked in Spanish on the emulator, both endings. It stays open until a player confirms. On 0.8.12,
+setting Retro Rewind to English avoids it. Android updates itself
 from 0.7.14, and iPhone, iPad and Mac show an update notice from 0.8.0
 ([#377](https://github.com/chrissotraidis/kartpad/issues/377)); those Apple
 platforms still install through PadMint. Hiding the ⋯ button with a controller

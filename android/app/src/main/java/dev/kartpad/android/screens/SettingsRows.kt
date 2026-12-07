@@ -10,6 +10,7 @@ import dev.kartpad.android.KartPadMiiStorage
 import dev.kartpad.android.KartPadPreferredGame
 import dev.kartpad.android.KartPadSaveStorage
 import dev.kartpad.android.KartPadSoundSettings
+import dev.kartpad.android.KartPadSpeedPreset
 import dev.kartpad.android.KartPadTouchSettings
 import kotlin.math.abs
 
@@ -104,6 +105,16 @@ object SettingsRows {
         // Picture: applies at once (the game reads it every frame); bloom from the next scene, and
         // 30 FPS races and simpler karts from the next race.
         val picture = arrayListOf(
+            row("Speed", KPRowKind.Choice) {
+                val presets = KartPadSpeedPreset.entries
+                choices = presets.map { it.label }
+                value = { KartPadSpeedPreset.CUSTOM_LABEL }
+                index = { presets.indexOf(KartPadTouchSettings.speedPreset(context)) }
+                setIndex = { index ->
+                    KartPadTouchSettings.setSpeedPreset(context, presets[index])
+                    host().applyDisplaySettings()
+                }
+            },
             row("Picture quality", KPRowKind.Choice) {
                 choices = listOf("0.5×", "0.75×", "1× (Native)", "2×", "3×", "4×")
                 index = {
@@ -146,6 +157,7 @@ object SettingsRows {
                 on = { KartPadTouchSettings.thirtyFpsRaces(context) }
                 setOn = { isOn ->
                     KartPadTouchSettings.setThirtyFpsRaces(context, isOn)
+                    if (isOn) KartPadTouchSettings.setFrameInterpolationFps(context, 0)
                     host().applyDisplaySettings()
                 }
             },
@@ -164,6 +176,14 @@ object SettingsRows {
         // The beta engine and Adreno drivers: Android only, shown as in the ⋯ menu's Graphics & Performance.
         if (KartPadNativeRuntime.isAvailable()) picture += sheet("Graphics engine", "graphics_engine") {
             value = { KartPadNativeRuntime.label(context.filesDir) }
+        }
+        if (KartPadNativeRuntime.runningBeta()) picture += row("120 FPS races (Experimental)", KPRowKind.Switch) {
+            on = { KartPadTouchSettings.frameInterpolationFps(context) == 120 }
+            setOn = { isOn ->
+                KartPadTouchSettings.setFrameInterpolationFps(context, if (isOn) 120 else 0)
+                if (isOn) KartPadTouchSettings.setThirtyFpsRaces(context, false)
+                host().applyDisplaySettings()
+            }
         }
         if (KartPadNativeRuntime.isLikelyAdreno() || KartPadGpuDriverSettings.selectedName(context) != null)
             picture += sheet("GPU driver", "gpu_driver") { value = { KartPadGpuDriverSettings.menuDetail(context) } }

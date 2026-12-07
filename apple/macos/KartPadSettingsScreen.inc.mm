@@ -410,7 +410,8 @@ static constexpr NSInteger KPSettingsVisibleRows = 7;
       const BOOL canLeft = index > 0, canRight = index + 1 < (NSInteger)row.choices.count;
       KPDrawGlyph(c, KPUIGlyph::Back, CGRectMake(box.origin.x + 8, mid - 12, 24, 24), canLeft ? KPP->accentBottom : KPP->buttonStroke);
       KPDrawGlyph(c, KPUIGlyph::Chevron, CGRectMake(CGRectGetMaxX(box) - 32, mid - 12, 24, 24), canRight ? KPP->accentBottom : KPP->buttonStroke);
-      NSString *value = index >= 0 && index < (NSInteger)row.choices.count ? row.choices[index] : @"—";
+      NSString *value = index >= 0 && index < (NSInteger)row.choices.count ? row.choices[index]
+                                                                       : (row.value ? row.value() : @"—");
       KPTextWeight(value, CGRectMake(box.origin.x + 34, mid - 13, box.size.width - 68, 26), 18, KPP->text, NSFontWeightSemibold);
       break;
     }

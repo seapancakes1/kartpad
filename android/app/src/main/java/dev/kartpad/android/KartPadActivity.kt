@@ -60,6 +60,16 @@ class KartPadActivity : SDLActivity(), KartPadScreensHost {
     private var touchSettingsDialog: AlertDialog? = null
     private var resetTouchLayoutDialog: AlertDialog? = null
     private var kartPadMenu: PopupWindow? = null
+    private val slowRaceOffer = KartPadSlowRaceOffer()
+    private val slowRaceCheck = object : Runnable {
+        override fun run() {
+            if (isFinishing || KartPadTouchSettings.thirtyFpsRaces(this@KartPadActivity) ||
+                KartPadSlowRaceOffer.offered(this@KartPadActivity)) return
+            val slowRaceFps = slowRaceOffer.sample(nativeRaceFramesPerSecond())
+            if (slowRaceFps != null) offerThirtyFpsRaces(slowRaceFps)
+            else window.decorView.postDelayed(this, KartPadSlowRaceOffer.POLL_MS)
+        }
+    }
     private var routedControllerButtons = 0
     // #402: with a controller connected and "hide touch controls" on, the ⋯ button
     // fades out too; any touch or mouse click brings it back for a few seconds.
@@ -144,17 +154,25 @@ class KartPadActivity : SDLActivity(), KartPadScreensHost {
         }
         KartPadJoystickHandler.install()
         super.onCreate(savedInstanceState)
+        KartPadPhoneAdviceDialog.warmUp()
         KartPadExitDiagnostics.mark(this, runtimeProfile)
         if (mBrokenLibraries) return
         if (KartPadNativeRuntime.fellBackToClassic) {
             android.widget.Toast.makeText(this,
                 "The WiiCompiled graphics beta closed twice while starting, so KartPad is using Classic graphics. " +
-                    "You can try the beta again in Graphics & Performance → Graphics Engine.", android.widget.Toast.LENGTH_LONG).show()
+                    "You can try the beta again in Speed & Graphics → Graphics Engine.", android.widget.Toast.LENGTH_LONG).show()
         }
         if (KartPadGpuDriverSettings.fellBackToSystem) {
             android.widget.Toast.makeText(this,
                 "The GPU driver you chose stopped the game, so KartPad is using the phone's driver. " +
-                    "You can choose a driver again in Graphics & Performance → GPU Driver.", android.widget.Toast.LENGTH_LONG).show()
+                    "You can choose a driver again in Speed & Graphics → GPU Driver.", android.widget.Toast.LENGTH_LONG).show()
+        }
+        // 120 FPS Races is experimental: if the game crashed last time with it on, turn it off.
+        if (KartPadTouchSettings.activeFrameInterpolationFps(this) != 0 && KartPadExitDiagnostics.previousRunCrashed(this)) {
+            KartPadTouchSettings.setFrameInterpolationFps(this, 0)
+            android.widget.Toast.makeText(this,
+                "KartPad closed unexpectedly with 120 FPS Races on, so it's off now. " +
+                    "You can turn it on again in Speed & Graphics.", android.widget.Toast.LENGTH_LONG).show()
         }
         // A minute of play means this start worked; see KartPadNativeRuntime.
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
@@ -162,13 +180,20 @@ class KartPadActivity : SDLActivity(), KartPadScreensHost {
                 KartPadNativeRuntime.markStarted(filesDir)
                 KartPadGpuDriverSettings.markStarted(this)
             }, KartPadNativeRuntime.HEALTHY_RUN_MS)
+        // On the driver behind missing characters, point to Turnip once, after the game is up.
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+            {
+                if (!isFinishing && !isDestroyed) {
+                    KartPadPhoneAdviceDialog.showOnceIfDriverNeeded(this) { showGpuDriverSettings() }
+                }
+            }, PHONE_ADVICE_DELAY_MS)
         // The runtime decides within seconds whether the chosen GPU driver loaded; say so if it didn't.
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
             {
                 if (!isFinishing && KartPadGpuDriverSettings.loadProblem(this) != null) {
                     android.widget.Toast.makeText(this,
                         "The GPU driver you chose didn't load, so this game uses the phone's driver. " +
-                            "Graphics & Performance → GPU Driver shows why.", android.widget.Toast.LENGTH_LONG).show()
+                            "Speed & Graphics → GPU Driver shows why.", android.widget.Toast.LENGTH_LONG).show()
                 }
             }, 8_000)
         nativeEnableActivityRecreation()
@@ -437,6 +462,7 @@ class KartPadActivity : SDLActivity(), KartPadScreensHost {
         KartPadDeviceRumble.setPaused(false)
         if (::motionSteering.isInitialized) motionSteering.start()
         if (BuildConfig.GAME_RUNTIME) KartPadRuntimeHealth.start(this, runtimeProfile)
+        if (BuildConfig.GAME_RUNTIME) window.decorView.postDelayed(slowRaceCheck, KartPadSlowRaceOffer.POLL_MS)
         hideGameSystemBars()
     }
 
@@ -444,6 +470,7 @@ class KartPadActivity : SDLActivity(), KartPadScreensHost {
         routedControllerButtons = 0
         KartPadDeviceRumble.setPaused(true)
         KartPadRuntimeHealth.stop()
+        window.decorView.removeCallbacks(slowRaceCheck)
         kartPadMenu?.dismiss()
         if (::editorBar.isInitialized && editorBar.visibility == View.VISIBLE) {
             finishLayoutEditing(returnToSettings = false)
@@ -697,11 +724,11 @@ class KartPadActivity : SDLActivity(), KartPadScreensHost {
                 MenuRow("Controls", R.drawable.ic_kartpad_gamecontroller, submenu = true) {
                     showControlsMenu()
                 },
+                MenuRow("Speed & Graphics", R.drawable.ic_kartpad_speedometer, submenu = true) {
+                    showGraphicsMenu()
+                },
                 MenuRow("Display", R.drawable.ic_kartpad_display, submenu = true) {
                     showDisplayMenu()
-                },
-                MenuRow("Graphics & Performance", R.drawable.ic_kartpad_speedometer, submenu = true) {
-                    showGraphicsMenu()
                 },
                 MenuRow("Sound…", R.drawable.ic_kartpad_speaker) {
                     closeKartPadMenu(::showSoundSettings)
@@ -795,17 +822,24 @@ class KartPadActivity : SDLActivity(), KartPadScreensHost {
         ), showBack = true,
     )
 
-    // Android-only graphics and speed options, kept out of Display.
+    // The Speed choice and its two switches match iPhone and iPad; the rows after them are Android-only.
     private fun showGraphicsMenu(): Unit = showKartPadMenuPage(
-        "Graphics & Performance", listOfNotNull(
-            if (KartPadNativeRuntime.isAvailable()) MenuRow("Graphics Engine", R.drawable.ic_kartpad_display,
-                submenu = true, detail = KartPadNativeRuntime.label(filesDir)) {
-                closeKartPadMenu(::showGraphicsEngineSettings)
-            } else null,
+        "Speed & Graphics", listOfNotNull(
+            MenuRow("Speed", R.drawable.ic_kartpad_speedometer, submenu = true,
+                detail = KartPadTouchSettings.speedPreset(this)?.label ?: KartPadSpeedPreset.CUSTOM_LABEL) {
+                closeKartPadMenu(::showSpeedPresetSettings)
+            },
+            MenuRow("Recommended for This Phone", R.drawable.ic_kartpad_display,
+                detail = KartPadPhoneAdviceDialog.menuDetail(this)) {
+                closeKartPadMenu { KartPadPhoneAdviceDialog.show(this) { showGpuDriverSettings() } }
+            },
             MenuRow("30 FPS Races", R.drawable.ic_kartpad_speedometer,
                 switchOn = KartPadTouchSettings.thirtyFpsRaces(this),
                 detail = "Races at normal speed, drawn at 30 FPS. For devices that slow down. From the next race.") {
-                KartPadTouchSettings.setThirtyFpsRaces(this, !KartPadTouchSettings.thirtyFpsRaces(this))
+                val on = !KartPadTouchSettings.thirtyFpsRaces(this)
+                KartPadTouchSettings.setThirtyFpsRaces(this, on)
+                // In-between frames assume 60 FPS races, so the two switches exclude each other.
+                if (on) KartPadTouchSettings.setFrameInterpolationFps(this, 0)
                 applyDisplaySettings()
                 showGraphicsMenu()
             },
@@ -816,6 +850,19 @@ class KartPadActivity : SDLActivity(), KartPadScreensHost {
                 applyDisplaySettings()
                 showGraphicsMenu()
             },
+            if (KartPadNativeRuntime.isAvailable()) MenuRow("Graphics Engine", R.drawable.ic_kartpad_display,
+                submenu = true, detail = KartPadNativeRuntime.label(filesDir)) {
+                closeKartPadMenu(::showGraphicsEngineSettings)
+            } else null,
+            if (KartPadNativeRuntime.runningBeta()) MenuRow("120 FPS Races (Experimental)", R.drawable.ic_kartpad_speedometer,
+                switchOn = KartPadTouchSettings.frameInterpolationFps(this) == 120,
+                detail = "Adds in-between frames in races, for fast phones with 120 Hz screens. Uses more power; may show glitches.") {
+                val on = KartPadTouchSettings.frameInterpolationFps(this) != 120
+                KartPadTouchSettings.setFrameInterpolationFps(this, if (on) 120 else 0)
+                if (on) KartPadTouchSettings.setThirtyFpsRaces(this, false)
+                applyDisplaySettings()
+                showGraphicsMenu()
+            } else null,
             if (KartPadNativeRuntime.isLikelyAdreno() || KartPadGpuDriverSettings.selectedName(this) != null) {
                 MenuRow("GPU Driver", R.drawable.ic_kartpad_display, submenu = true,
                     detail = KartPadGpuDriverSettings.menuDetail(this)) {
@@ -823,7 +870,10 @@ class KartPadActivity : SDLActivity(), KartPadScreensHost {
                 }
             } else null,
             MenuRow("Graphics Diagnostics…", R.drawable.ic_kartpad_display,
-                detail = "Character fixes for Snapdragon phones") {
+                // Where the GPU Driver row is shown, it is the fix to try before these tests (#104).
+                detail = if (KartPadNativeRuntime.isLikelyAdreno() || KartPadGpuDriverSettings.selectedName(this) != null)
+                    "Character tests for Snapdragon phones. Try GPU Driver first."
+                else "Character fixes for Snapdragon phones") {
                 closeKartPadMenu { KartPadCharacterGraphicsTestDialog.show(this) }
             },
         ), showBack = true,
@@ -1113,6 +1163,38 @@ class KartPadActivity : SDLActivity(), KartPadScreensHost {
         )
     }
 
+    /** Shown once, after a race that ran mostly below 50 FPS; see KartPadSlowRaceOffer. */
+    private fun offerThirtyFpsRaces(averageFps: Float) {
+        KartPadSlowRaceOffer.markOffered(this)
+        AlertDialog.Builder(this)
+            .setTitle("Races Are Running Slow")
+            .setMessage("That race averaged about ${averageFps.toInt()} FPS, so it played in slow motion. " +
+                "Speed: Smoothest keeps races at full speed by drawing half as many frames (30 FPS Races) " +
+                "and saves more processor time with Simpler Computer Karts. Switch to Smoothest? " +
+                "You can change it in Speed & Graphics.")
+            .setPositiveButton("Use Smoothest") { _, _ ->
+                KartPadTouchSettings.setSpeedPreset(this, KartPadSpeedPreset.SMOOTHEST)
+                applyDisplaySettings()
+            }
+            .setNegativeButton("Not Now", null)
+            .show()
+    }
+
+    private fun showSpeedPresetSettings() {
+        val presets = KartPadSpeedPreset.entries
+        val labels = presets.map { "${it.label}\n${it.description}" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Speed")
+            // No item is checked while the switches are Custom.
+            .setSingleChoiceItems(labels, presets.indexOf(KartPadTouchSettings.speedPreset(this))) { dialog, which ->
+                KartPadTouchSettings.setSpeedPreset(this, presets[which])
+                applyDisplaySettings()
+                dialog.dismiss()
+                showGraphicsMenu()
+            }
+            .setNegativeButton("Back") { _, _ -> showGraphicsMenu() }
+            .show()
+    }
 
     private fun showAspectRatioSettings() {
         val labels = ASPECT_LABELS
@@ -2933,9 +3015,11 @@ class KartPadActivity : SDLActivity(), KartPadScreensHost {
 
     private external fun nativeApplySoundLevels(music: Float, sounds: Float)
     private external fun nativeIsBloomDisabled(): Boolean
+    private external fun nativeApplyFrameInterpolation(fps: Int)
     private external fun nativeSetBloomDisabled(disabled: Boolean): Boolean
     private external fun nativeApplyThirtyFpsRaces(enabled: Boolean)
     private external fun nativeApplySimplerComputerKarts(enabled: Boolean)
+    private external fun nativeRaceFramesPerSecond(): Float
 
     private external fun nativeTestDiagnosticCrash()
     private external fun nativeEnableActivityRecreation()
@@ -3035,6 +3119,7 @@ class KartPadActivity : SDLActivity(), KartPadScreensHost {
         )
         if (BuildConfig.GAME_RUNTIME) nativeApplyThirtyFpsRaces(KartPadTouchSettings.thirtyFpsRaces(this))
         if (BuildConfig.GAME_RUNTIME) nativeApplySimplerComputerKarts(KartPadTouchSettings.simplerComputerKarts(this))
+        if (BuildConfig.GAME_RUNTIME) nativeApplyFrameInterpolation(KartPadTouchSettings.activeFrameInterpolationFps(this))
         hideGameSystemBars()
     }
 
@@ -3103,6 +3188,7 @@ class KartPadActivity : SDLActivity(), KartPadScreensHost {
     companion object {
         private var identityStartupChecked = false
         private const val SELECTOR_RESTART_DELAY_MS = 250L
+        private const val PHONE_ADVICE_DELAY_MS = 8_000L
         private const val REQUEST_IMPORT_MII = 4_301
         private const val REQUEST_MANAGE_GAME_DATA = 4_302
         private const val REQUEST_EXPORT_GHOST = 4_320

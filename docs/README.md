@@ -1,6 +1,7 @@
 # KartPad documentation
 
-**[To-do: things we decided to do later](TODO.md)**
+**[To-do: things we decided to do later](TODO.md)**, starting with the
+[next build's plan for slow Android phones](TODO.md#next-build-help-slow-android-phones-without-new-hardware).
 
 [Coordinator runbook and implementation plan](MAINTENANCE-AUTOMATION.md) ·
 [Canonical active queue](MAINTENANCE-BOARD.md).
@@ -38,7 +39,7 @@ and observations named in them.
 
 | Task | Guide |
 | --- | --- |
-| Resume current work | [Current goal loop](CURRENT-LOOP.md) (updated 15 October), [11 October handoff](RESEARCH-HANDOFF-2026-10-11.md), [handoff](HANDOFF.md), [maintenance workflow](MAINTENANCE.md), [work/test board](MAINTENANCE-BOARD.md) |
+| Resume current work | [Current goal loop](CURRENT-LOOP.md) (updated 28 November), [after-0.8.13 follow-up](POST-0.8.13-LOOP.md), [11 October handoff](RESEARCH-HANDOFF-2026-10-11.md), [handoff](HANDOFF.md), [maintenance workflow](MAINTENANCE.md), [work/test board](MAINTENANCE-BOARD.md) |
 | Check requirements | [PRD](PRD.md); original [engineering](GOAL-LOOP.md) and [Android](ANDROID-GOAL-LOOP.md) goal loops (history) |
 | Prepare a release | [Release checklist](RELEASE-CHECKLIST.md), [Android publication](RELEASING_ANDROID.md), [upstream updates](UPSTREAM_UPDATES.md) |
 | Plan deferred work | [Technical debt](TECH-DEBT.md), [future features](FUTURE-FEATURES.md), [research](RESEARCH.md) |
