@@ -178,6 +178,19 @@
     row.setOn = ^(BOOL on) { [NSUserDefaults.standardUserDefaults setBool:on forKey:KartPadNintendoLayoutKey]; };
     [controls addObject:row];
   }
+  {
+    KPSettingRow *row = KPRow(@"Touch layout", nil, KPRowChoice);
+    row.choices = @[@"Simple", @"Full"];
+    row.index = ^NSInteger { return [KPHost() screensTouchLayoutFull] ? 1 : 0; };
+    row.setIndex = ^(NSInteger index) { [KPHost() screensSetTouchLayoutFull:index == 1]; };
+    [controls addObject:row];
+  }
+  {
+    KPSettingRow *row = KPRow(@"Left-handed touch", nil, KPRowSwitch);
+    row.on = ^BOOL { return [KPHost() screensTouchLefty]; };
+    row.setOn = ^(BOOL on) { [KPHost() screensSetTouchLefty:on]; };
+    [controls addObject:row];
+  }
   [controls addObject:action(@"Touch controls", nil, ^{ [KPHost() screensShowTouchControls]; })];
   [controls addObject:action(@"Motion steering", nil, ^{ [KPHost() screensShowMotionSteering]; })];
   {

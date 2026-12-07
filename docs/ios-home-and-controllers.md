@@ -29,12 +29,13 @@ switcher and open it again. There is no Quit or full-screen button on iPhone and
 | --- | --- |
 | Picture | Picture quality; Aspect ratio; Show frame rate; Frame rate size; App icon |
 | Sound | Sound; Volume; Adjust music and game sounds; Music; Game sounds; HOME and Mii sounds |
-| Controls | Controllers; Controller buttons; Vibration; Nintendo button layout; Touch controls; Motion steering; Auto-accelerate; Shake to trick |
+| Controls | Controllers; Controller buttons; Vibration; Nintendo button layout; Touch layout; Left-handed touch; Touch controls; Motion steering; Auto-accelerate; Shake to trick |
 | Game | Start KartPad with; Miis; Time Trial ghosts; Saves; Multiplayer; Retro Rewind files; KartPad menu |
 | Advanced | Mario Kart Wii files; Private Wii server; Wii Remote + Nunchuk; Report a problem (and Test native crash in diagnostic builds) |
 
 Picture settings apply at once. **Touch controls** closes the screens and opens the touch
-layout editor over the game. Rows that open one of iOS's own sheets (Saves, Multiplayer,
+settings over the game (opacity, size, hiding them for a controller; with the Full layout, moving
+and resizing each button). Rows that open one of iOS's own sheets (Saves, Multiplayer,
 Motion steering and the others) need touch; the game stays held underneath.
 
 **Auto-accelerate** and **Shake to trick** are on by default and work as on the phone controller
@@ -44,6 +45,33 @@ while spun out or flipped by an item holds A+B instead, until you let go of B, t
 mini-turbo. KartPad reads
 which of these it is from the game's memory. When it can't, the touch A lock (Touch controls →
 Touch auto-accelerate) applies instead. A sharp shake presses D-pad Up, in a race only.
+
+## Touch layout
+
+**Simple** (the default on iPhone and iPad) shows only what the game needs right now, read
+from the game's memory as for the phone controller page:
+
+- **Menus** (and a paused race): A and B. A stick anywhere on the other side presses the D-pad:
+  pushed past half way, it presses that direction, with a tick each time it changes.
+- **Race:** the stick on the left, Drift under the right thumb, Trick above it, Item beside it
+  and B above Item. The stick shows only while it's held, wherever the thumb lands.
+- **Item:** a tap uses the item; its top or a flick up throws forward, its bottom or a flick
+  down throws back. Held a moment, it turns blue and the item stays held behind the kart after
+  the thumb lifts (Item reads Held), for drifting with a shell or banana behind; a flick on the
+  way off throws it instead. The next press throws it, aimed the same way. A hit, a fall or the
+  end of the race lets go of it.
+- **Tilt** (top left, in a race) turns tilt steering on or off, taking the way the phone is held
+  then as straight; its wheel turns as the phone does. With tilt, Item moves to the left.
+- **Countdown and after a fall:** A takes Drift's place, for a rocket start or Lakitu's boost,
+  while Auto-accelerate holds A the rest of the race. With Auto-accelerate off, A sits beside
+  Drift all race; a dot between them presses both.
+- **Pause** is top left in every view. When KartPad can't read the race (another game build), a
+  Race/Menus switch sits beside it.
+
+**Left-handed touch** mirrors the Simple layout. Size and opacity come from Touch controls.
+**Full** is the GameCube layout (both sticks, A/B/X/Y/Z/L/R/Start, D-pad), with its per-button
+editor; Touch item hold applies to Full. The code is `apple/ios/KartPadSimpleTouch.inc.mm`; the QA
+commands `touchview VIEW` and `touch` show and list it.
 
 ## Controllers
 

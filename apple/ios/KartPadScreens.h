@@ -41,6 +41,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)screensSetSimplerComputerKarts:(BOOL)on;
 - (void)screensShowWiiRemoteInfo;
 - (void)screensShowButtonMapping;
+// Touch layout: Simple (follows the game: menus or race) or Full (the GameCube layout).
+- (BOOL)screensTouchLayoutFull;
+- (void)screensSetTouchLayoutFull:(BOOL)full;
+- (BOOL)screensTouchLefty;
+- (void)screensSetTouchLefty:(BOOL)on;
 // These need the game itself on screen: the screens close first.
 - (void)screensShowTouchControls;
 - (void)screensReturnToLauncher;

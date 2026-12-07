@@ -14,10 +14,14 @@
 //   presented / dismiss      logs / closes the UIKit sheet over the screens
 //   drop N                   player N's controller drops out (the reconnect card)
 //   restart                  asks to restart (iOS: close and reopen)
+//   touchview VIEW|live      the simple touch controls show VIEW (menus|start|race|unknown|fall|hit)
+//   touch                    logs the simple touch controls: their view and each control's frame
 // Included by KartPadScreensGlue.inc.mm.
 
 #if TARGET_OS_SIMULATOR
 extern "C" int g_gxFrameCount;
+extern "C" void KartPadSimpleTouchForceView(int view);
+extern "C" NSString *KartPadSimpleTouchDescribe(void);
 
 static NSString *KPQADirectory;
 static NSUInteger KPQADone;
@@ -144,6 +148,12 @@ static void KPQARun(NSString *line) {
     const int slot = std::clamp(rest.intValue - 1, 0, 3);
     KPControllerDroppedAs(slot, @"Gamepad", nil, KPFamilyGeneric, nil);
     KPQALog([NSString stringWithFormat:@"drop %d", slot + 1]);
+  } else if ([command isEqualToString:@"touchview"]) {
+    const NSUInteger view = [@[@"menus", @"start", @"race", @"unknown", @"fall", @"hit"] indexOfObject:rest];
+    KartPadSimpleTouchForceView(view == NSNotFound ? -1 : (int)view);
+    KPQALog([NSString stringWithFormat:@"touchview %@", view == NSNotFound ? @"live" : rest]);
+  } else if ([command isEqualToString:@"touch"]) {
+    KPQALog(KartPadSimpleTouchDescribe());
   } else if ([command isEqualToString:@"restart"]) {
     KPRestartWithCurtain(@"Restart KartPad", @"");
     KPQALog(@"restart");

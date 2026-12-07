@@ -92,6 +92,8 @@ static BOOL KartPadRaceAccelerateActive() {
          gKartPadTouchRaceView.load(std::memory_order_relaxed) != kartpad::phone_pad::RaceView::Unknown;
 }
 
+#include "KartPadSimpleTouch.inc.mm"
+
 static std::atomic<float> gKartPadFpsScale{1.0f};
 extern "C" float KartPadMobileFpsOverlayScale(){return gKartPadFpsScale.load(std::memory_order_relaxed);}
 
@@ -128,8 +130,10 @@ extern "C" float KartPadMobileFpsOverlayScale(){return gKartPadFpsScale.load(std
 @property(nonatomic, copy) NSString *kartPadSelectedControlIdentifier;
 // What -setTouchControlsHidden:animated: last applied; SunPad's flag is private.
 @property(nonatomic, assign) BOOL kartPadTouchControlsHidden;
+@property(nonatomic, strong) KartPadSimpleTouchView *kartPadSimpleTouch;
 - (void)resetKartPadControlAppearance;
 - (void)kartPadShowRaceAccelerating:(BOOL)on;
+- (void)kartPadApplyTouchLayout;
 @end
 
 // KartPad keeps SunPad's pinned implementation byte-identical. This narrow
@@ -141,6 +145,7 @@ extern "C" float KartPadMobileFpsOverlayScale(){return gKartPadFpsScale.load(std
 - (void)rPressureChanged:(uint8_t)pressure fullPress:(BOOL)fullPress;
 - (void)clearTouchInput;
 - (void)applyControllerVisibility;
+- (NSArray<UIView *> *)gameplayControls;
 - (void)buttonDown:(UIButton *)button;
 - (void)buttonUp:(UIButton *)button;
 - (UIView *)settingsRowWithTitle:(NSString *)title control:(UIView *)control;
@@ -2328,8 +2333,43 @@ static void KartPadApplySoundLevels(BOOL persist) {
         selector:@selector(applyControllerVisibility)
             name:KartPadPhysicalControllersDidChangeNotification
           object:nil];
+    // Under everything else here: SunPad's menu button and settings panel stay on top.
+    self.kartPadSimpleTouch = [[KartPadSimpleTouchView alloc] initWithFrame:self.bounds];
+    [self insertSubview:self.kartPadSimpleTouch atIndex:0];
+    [self kartPadApplyTouchLayout];
   }
   return self;
+}
+
+// Simple (KartPadSimpleTouch.inc.mm) or Full (SunPad's own controls): one shows, the other hides
+// and lets go. The settings panel keeps only the rows for the layout showing.
+- (void)kartPadApplyTouchLayout {
+  const BOOL simple = KartPadSimpleTouchEnabled();
+  const BOOL editing = [SunPadSettings sharedSettings].editingControlLayout;
+  KartPadSimpleTouchView *layer = self.kartPadSimpleTouch;
+  const BOOL showLayer = simple && !self.kartPadTouchControlsHidden && !editing;
+  if (layer.hidden != !showLayer) {
+    if (!showLayer) [layer letGo];
+    layer.hidden = !showLayer;
+    if (showLayer) [layer setNeedsLayout];
+  }
+  if (simple) {
+    for (UIView *control in [self gameplayControls]) {
+      control.hidden = YES;
+      control.userInteractionEnabled = NO;
+    }
+  }
+  for (NSString *label in @[@"Modern C-stick left and right", @"Move touch controls", @"Reset This Device Layout"]) {
+    // Switches sit in a row with their title; the reset button is a row of its own.
+    UIView *control = KartPadSubviewWithAccessibilityLabel(self, label, UIView.class);
+    UIView *row = [control isKindOfClass:UISwitch.class] ? control.superview : control;
+    row.hidden = simple;
+  }
+}
+
+- (void)clearTouchInput {
+  [super clearTouchInput];
+  [self.kartPadSimpleTouch letGo];
 }
 
 - (SunPadStickView *)makeStick {
@@ -2524,6 +2564,7 @@ static void KartPadApplySoundLevels(BOOL persist) {
   const BOOL changed = hidden != self.kartPadTouchControlsHidden;
   self.kartPadTouchControlsHidden = hidden;
   [super setTouchControlsHidden:hidden animated:animated];
+  [self kartPadApplyTouchLayout];
   if (changed) [self refreshMenuButton];
 }
 
@@ -2805,6 +2846,8 @@ static void KartPadApplySoundLevels(BOOL persist) {
   }
 
   [self kartPadConfigureTouchLayoutEditor];
+  [self kartPadApplyTouchLayout];
+  [self.kartPadSimpleTouch setNeedsLayout];
 
   // The button opens HOME, which has everything the menu had; SunPad sets its own menu again on
   // every refresh, and it never shows.
@@ -3608,6 +3651,19 @@ static void KartPadApplySoundLevels(BOOL persist) {
 - (void)screensShowMotionSteering { [self showMotionSteering]; }
 - (void)screensShowWiiRemoteInfo { [self showExperimentalWiimoteInfo]; }
 - (void)screensShowButtonMapping { [self showControllerButtonMapping]; }
+- (BOOL)screensTouchLayoutFull { return !KartPadSimpleTouchEnabled(); }
+- (void)screensSetTouchLayoutFull:(BOOL)full {
+  [NSUserDefaults.standardUserDefaults setObject:full ? @"full" : @"simple" forKey:kKartPadTouchLayoutKey];
+  KartPadGameOverlay *overlay = (KartPadGameOverlay *)_overlay;
+  [overlay clearTouchInput];
+  [overlay resetKartPadControlAppearance];
+  [overlay setNeedsLayout];
+}
+- (BOOL)screensTouchLefty { return KartPadTouchLefty(); }
+- (void)screensSetTouchLefty:(BOOL)on {
+  [NSUserDefaults.standardUserDefaults setBool:on forKey:kKartPadTouchLeftyKey];
+  [((KartPadGameOverlay *)_overlay).kartPadSimpleTouch setNeedsLayout];
+}
 - (void)screensShowTouchControls {
   KartPadScreensCloseAll();
   KartPadGameOverlay *overlay = (KartPadGameOverlay *)_overlay;
@@ -4388,7 +4444,8 @@ static kartpad::phone_pad::RaceView KartPadReadTouchRaceView() {
     const race::Views views = race::ReadViews(
         [](uint32_t address, uint32_t &value) { return Memory::TryRead32(address, value); },
         race::Match::LocalPlayer);
-    gKartPadTouchRaceView.store(views[0], std::memory_order_relaxed);
+    if (gKartPadTouchRaceView.exchange(views[0], std::memory_order_relaxed) != views[0])
+      KartPadSimpleTouchRaceViewChanged();
   }
   return gKartPadTouchRaceView.load(std::memory_order_relaxed);
 }
