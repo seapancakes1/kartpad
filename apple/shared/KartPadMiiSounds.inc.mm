@@ -30,7 +30,16 @@ static AVAudioPCMBuffer *KPMiiSoundBuffer(const kartpad::audio::Pcm &pcm,AVAudio
     if(!frames||pcm.rate!=format.sampleRate)return nil;
     AVAudioPCMBuffer *buffer=[[AVAudioPCMBuffer alloc]initWithPCMFormat:format frameCapacity:frames];buffer.frameLength=frames;
     float *left=buffer.floatChannelData[0],*right=buffer.floatChannelData[1];
-    for(AVAudioFrameCount i=0;i<frames;i++){left[i]=pcm.samples[2*i]/32768.f;right[i]=pcm.samples[2*i+1]/32768.f;}
+    float scale=1.0f/32768.0f;
+#if TARGET_OS_OSX
+    // Give quiet HOME sounds more gain while leaving headroom for louder clips.
+    float peak=0.0f;
+    for(const int16_t sample:pcm.samples)peak=std::max(peak,std::abs(float(sample))*scale);
+    constexpr float boost=2.0f;
+    constexpr float peakLimit=0.95f;
+    scale*=peak*boost>peakLimit?peakLimit/peak:boost;
+#endif
+    for(AVAudioFrameCount i=0;i<frames;i++){left[i]=pcm.samples[2*i]*scale;right[i]=pcm.samples[2*i+1]*scale;}
     return buffer;
 }
 @implementation KPMiiSounds{
