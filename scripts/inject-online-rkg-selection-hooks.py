@@ -45,7 +45,7 @@ HOOKS = {
         'extern "C" uint32_t KPad_RkgFixture_ForceCourseId(uint32_t requested);',
         '#include "recomp_mod_loader.h"\n\n',
         "    r4 = KPad_RkgFixture_ForceCourseId(r4);",
-        "[[maybe_unused]] loc_80643F48:\n{",
+        "loc_80643F48:\n{",
         None,
         '#include "recomp_mod_loader.h"\n\n'
         'extern "C" uint32_t KPad_RkgFixture_ForceCourseId(uint32_t requested);\n\n',

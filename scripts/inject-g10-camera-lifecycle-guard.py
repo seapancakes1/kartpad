@@ -8,9 +8,9 @@ from pathlib import Path
 
 
 SIGNATURE = 'extern "C" void func_805A1A8C(CpuContext* MKW_RESTRICT ctx)\n{'
-ENTRY = "[[maybe_unused]] loc_805A1AAC:\n{\n    r12 = MemoryInline::FlatRead32(r30);"
+ENTRY = "loc_805A1AAC:\n{\n    r12 = MemoryInline::FlatRead32(r30);"
 MARKER = "// A race restart can leave a reclaimed camera node linked after scene teardown"
-GUARD = """[[maybe_unused]] loc_805A1AAC:
+GUARD = """loc_805A1AAC:
 {
     // A race restart can leave a reclaimed camera node linked after scene teardown.
     // Three-player retail races also contain legitimate non-player cameras with
